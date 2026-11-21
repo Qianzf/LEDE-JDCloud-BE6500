@@ -220,6 +220,10 @@
 
 &tlmm {
 	button_pins: button-pins {
+		/* 原厂 DTS 的 gpio_keys：button@1 "joy"=gpio31，button@2
+		 * "reset"=gpio32。实测 gpio32 的中断能在按键时计数增长，
+		 * 说明 31/32 这套映射是对的；gpio35 是原厂 pinctrl 里的
+		 * 遗留配置，按键事件在它上面从未出现，故不参与。 */
 		pins = "gpio31", "gpio32";
 		function = "gpio";
 		drive-strength = <8>;
