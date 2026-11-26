@@ -1,0 +1,18 @@
+From: OpenWrt qualcommbe <dev@example.invalid>
+Subject: [PATCH] examples: take a const ctl_table in the sysctl handler
+
+Linux 6.18 made the sysctl proc_handler take a "const struct ctl_table *",
+so the old non-const signature no longer matches the proc_handler type and
+the module fails to build with -Werror=incompatible-pointer-types.
+
+--- a/examples/ecm_ae_select.c
++++ b/examples/ecm_ae_select.c
+@@ -646,7 +646,7 @@
+  * ecm_ae_select_test_rule_handler()
+  * 	Sysctl handler for AE select test rule ops
+  */
+-static int ecm_ae_select_test_rule_handler(struct ctl_table *ctl, int write, void *buffer, size_t *lenp, loff_t *ppos)
++static int ecm_ae_select_test_rule_handler(const struct ctl_table *ctl, int write, void *buffer, size_t *lenp, loff_t *ppos)
+ {
+ 	char *buf;
+ 	int count;

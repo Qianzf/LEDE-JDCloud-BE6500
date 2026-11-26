@@ -1,0 +1,238 @@
+From: OpenWrt qualcommbe <dev@example.invalid>
+Subject: [PATCH] drop the QSDK-only debug_mem_usage.h include
+
+Every source file pulls in <linux/debug_mem_usage.h>, a QSDK private header
+that mainline kernels do not ship, yet none of them uses anything from it.
+Drop the include so the module builds against a mainline tree.
+
+diff -ru a/sfe.c b/sfe.c
+--- a/sfe.c
++++ b/sfe.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/module.h>
+ #include <linux/version.h>
+ #include <linux/sysfs.h>
+diff -ru a/sfe_ipv4.c b/sfe_ipv4.c
+--- a/sfe_ipv4.c
++++ b/sfe_ipv4.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/module.h>
+ #include <linux/sysfs.h>
+ #include <linux/skbuff.h>
+diff -ru a/sfe_ipv4_esp.c b/sfe_ipv4_esp.c
+--- a/sfe_ipv4_esp.c
++++ b/sfe_ipv4_esp.c
+@@ -5,7 +5,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/protocol.h>
+ #include <net/ip.h>
+diff -ru a/sfe_ipv4_gre.c b/sfe_ipv4_gre.c
+--- a/sfe_ipv4_gre.c
++++ b/sfe_ipv4_gre.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/protocol.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv4_l2tpv3.c b/sfe_ipv4_l2tpv3.c
+--- a/sfe_ipv4_l2tpv3.c
++++ b/sfe_ipv4_l2tpv3.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/protocol.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv4_multicast.c b/sfe_ipv4_multicast.c
+--- a/sfe_ipv4_multicast.c
++++ b/sfe_ipv4_multicast.c
+@@ -17,7 +17,6 @@
+  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/udp.h>
+ #include <net/protocol.h>
+diff -ru a/sfe_ipv4_pppoe_br.c b/sfe_ipv4_pppoe_br.c
+--- a/sfe_ipv4_pppoe_br.c
++++ b/sfe_ipv4_pppoe_br.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/udp.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv4_tcp.c b/sfe_ipv4_tcp.c
+--- a/sfe_ipv4_tcp.c
++++ b/sfe_ipv4_tcp.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/tcp.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv4_tun6rd.c b/sfe_ipv4_tun6rd.c
+--- a/sfe_ipv4_tun6rd.c
++++ b/sfe_ipv4_tun6rd.c
+@@ -8,7 +8,6 @@
+  **************************************************************************
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <linux/etherdevice.h>
+ #include <linux/version.h>
+diff -ru a/sfe_ipv4_udp.c b/sfe_ipv4_udp.c
+--- a/sfe_ipv4_udp.c
++++ b/sfe_ipv4_udp.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/udp.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv6.c b/sfe_ipv6.c
+--- a/sfe_ipv6.c
++++ b/sfe_ipv6.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/module.h>
+ #include <linux/sysfs.h>
+ #include <linux/skbuff.h>
+diff -ru a/sfe_ipv6_esp.c b/sfe_ipv6_esp.c
+--- a/sfe_ipv6_esp.c
++++ b/sfe_ipv6_esp.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/protocol.h>
+ #include <net/ip6_checksum.h>
+diff -ru a/sfe_ipv6_etherip.c b/sfe_ipv6_etherip.c
+--- a/sfe_ipv6_etherip.c
++++ b/sfe_ipv6_etherip.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/protocol.h>
+ #include <net/ip6_checksum.h>
+diff -ru a/sfe_ipv6_frag.c b/sfe_ipv6_frag.c
+--- a/sfe_ipv6_frag.c
++++ b/sfe_ipv6_frag.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/module.h>
+ #include <linux/sysfs.h>
+ #include <linux/skbuff.h>
+diff -ru a/sfe_ipv6_gre.c b/sfe_ipv6_gre.c
+--- a/sfe_ipv6_gre.c
++++ b/sfe_ipv6_gre.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/gre.h>
+ #include <net/protocol.h>
+diff -ru a/sfe_ipv6_l2tpv3.c b/sfe_ipv6_l2tpv3.c
+--- a/sfe_ipv6_l2tpv3.c
++++ b/sfe_ipv6_l2tpv3.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/protocol.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv6_multicast.c b/sfe_ipv6_multicast.c
+--- a/sfe_ipv6_multicast.c
++++ b/sfe_ipv6_multicast.c
+@@ -8,7 +8,6 @@
+  **************************************************************************
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/udp.h>
+ #include <linux/ipv6.h>
+diff -ru a/sfe_ipv6_pppoe_br.c b/sfe_ipv6_pppoe_br.c
+--- a/sfe_ipv6_pppoe_br.c
++++ b/sfe_ipv6_pppoe_br.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/udp.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv6_tcp.c b/sfe_ipv6_tcp.c
+--- a/sfe_ipv6_tcp.c
++++ b/sfe_ipv6_tcp.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/tcp.h>
+ #include <linux/etherdevice.h>
+diff -ru a/sfe_ipv6_tunipip6.c b/sfe_ipv6_tunipip6.c
+--- a/sfe_ipv6_tunipip6.c
++++ b/sfe_ipv6_tunipip6.c
+@@ -6,7 +6,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <linux/etherdevice.h>
+ #include <linux/version.h>
+diff -ru a/sfe_ipv6_udp.c b/sfe_ipv6_udp.c
+--- a/sfe_ipv6_udp.c
++++ b/sfe_ipv6_udp.c
+@@ -7,7 +7,6 @@
+  * SPDX-License-Identifier: ISC
+  */
+ 
+-#include <linux/debug_mem_usage.h>
+ #include <linux/skbuff.h>
+ #include <net/udp.h>
+ #include <linux/etherdevice.h>

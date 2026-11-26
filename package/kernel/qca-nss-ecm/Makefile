@@ -13,7 +13,7 @@ PKG_MIRROR_HASH:=skip
 
 PKG_BUILD_PARALLEL:=1
 PKG_FLAGS:=nonshared
-PKG_BUILD_DEPENDS:=qca-nss-ppe qca-nss-sfe
+PKG_BUILD_DEPENDS:=qca-nss-ppe
 
 include $(INCLUDE_DIR)/kernel.mk
 include $(INCLUDE_DIR)/package.mk
@@ -22,16 +22,16 @@ define KernelPackage/qca-nss-ecm
   SECTION:=kernel
   CATEGORY:=Kernel modules
   SUBMENU:=Network Support
-  TITLE:=Qualcomm PPE/SFE Enhanced Connection Manager
-  DEPENDS:=@TARGET_qualcommbe +kmod-qca-nss-ppe +kmod-qca-nss-ppe-vp +kmod-qca-nss-sfe +kmod-nf-conntrack +kmod-ppp +kmod-pppoe
+  TITLE:=Qualcomm PPE Enhanced Connection Manager
+  DEPENDS:=@TARGET_qualcommbe +kmod-qca-nss-ppe +kmod-nf-conntrack +kmod-ppp +kmod-pppoe
   FILES:= \
-	$(PKG_BUILD_DIR)/ecm.ko \
-	$(PKG_BUILD_DIR)/examples/ecm_sfe_l2.ko
+	$(PKG_BUILD_DIR)/ecm.ko
 endef
 
 define KernelPackage/qca-nss-ecm/Description
-  QSDK Enhanced Connection Manager with Qualcomm PPE and SFE front ends.  AUTO
-  mode follows the factory firmware and permits a QoS-compatible SFE fallback.
+  QSDK Enhanced Connection Manager built with the PPE front end only.  The SFE
+  software front end needs QSDK private kernel headers that mainline trees do
+  not provide, and it is only a fallback next to the PPE hardware path.
 endef
 
 define KernelPackage/qca-nss-ecm/conffiles
@@ -45,12 +45,10 @@ define KernelPackage/qca-nss-ecm/install
 endef
 
 PPE_SYMVERS:=$(STAGING_DIR)/usr/share/qca-nss-ppe/qca-nss-ppe.symvers
-SFE_SYMVERS:=$(STAGING_DIR)/usr/share/qca-nss-sfe/qca-nss-sfe.symvers
 ECM_SOC:=$(subst ",,$(CONFIG_TARGET_SUBTARGET))
 
 ECM_MAKE_OPTS:= \
 	ECM_FRONT_END_PPE_ENABLE=y \
-	ECM_FRONT_END_SFE_ENABLE=y \
 	ECM_FRONT_END_PPE_QOS_ENABLE=y \
 	ECM_IPV6_ENABLE=y \
 	ECM_NON_PORTED_SUPPORT_ENABLE=y \
@@ -65,7 +63,8 @@ ECM_MAKE_OPTS:= \
 	ECM_INTERFACE_DSA_ENABLE=n \
 	ECM_INTERFACE_SKIP_ACCEL_ENABLE=y
 
-EXTRA_CFLAGS+=-I$(STAGING_DIR)/usr/include/qca-nss-ppe -I$(STAGING_DIR)/usr/include/qca-nss-sfe
+# 6.18 Kbuild dropped EXTRA_CFLAGS; KCFLAGS is applied to every object
+KCFLAGS+=-I$(STAGING_DIR)/usr/include/qca-nss-ppe
 
 define Build/Compile
 	+$(KERNEL_MAKE) $(PKG_JOBS) \
@@ -73,8 +72,8 @@ define Build/Compile
 		M="$(PKG_BUILD_DIR)" \
 		ARCH="$(LINUX_KARCH)" \
 		CROSS_COMPILE="$(TARGET_CROSS)" \
-		EXTRA_CFLAGS="$(EXTRA_CFLAGS)" \
-		KBUILD_EXTRA_SYMBOLS="$(PPE_SYMVERS) $(SFE_SYMVERS)" \
+		KCFLAGS="$(KCFLAGS)" \
+		KBUILD_EXTRA_SYMBOLS="$(PPE_SYMVERS)" \
 		SoC="$(ECM_SOC)" \
 		$(ECM_MAKE_OPTS) \
 		modules

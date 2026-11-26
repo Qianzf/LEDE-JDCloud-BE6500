@@ -24,7 +24,7 @@ define KernelPackage/qca-nss-wifi-plugins
   CATEGORY:=Kernel modules
   SUBMENU:=Network Devices
   TITLE:=Qualcomm NSS Wi-Fi PPE-DS bridge
-  DEPENDS:=@TARGET_qualcommbe +kmod-qca-nss-ppe-ds +kmod-qca-ssdk
+  DEPENDS:=@TARGET_qualcommbe +kmod-qca-nss-ppe +kmod-qca-ssdk
   FILES:=$(PKG_BUILD_DIR)/qca-nss-wifi-plugins.ko
   AUTOLOAD:=$(call AutoLoad,53,qca-nss-wifi-plugins,1)
 endef

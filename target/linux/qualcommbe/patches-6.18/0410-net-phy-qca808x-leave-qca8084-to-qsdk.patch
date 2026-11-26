@@ -1,0 +1,45 @@
+From: OpenWrt qualcommbe <dev@example.invalid>
+Subject: [PATCH] net: phy: qca808x: leave the QCA8084 PHY to the QSDK driver
+
+The QSDK qca-nss-phy module registers a phy_driver named "Qualcomm
+QCA8084" and exports the qcom_phy_pcs_* helpers that the QSDK SSDK
+(qca-ssdk) needs.  When this driver registers the same name first, that
+module fails with -EBUSY, so its exports never appear and SSDK cannot
+load at all.
+
+Boards converted to the QSDK layout (plain ethernet-phy nodes on the
+MDIO bus, no ethernet-phy-package container) expect the QSDK driver to
+own those PHYs, so register the QCA8081 entry only here and let the
+module provide QCA8084.
+
+--- a/drivers/net/phy/qcom/qca808x.c
++++ b/drivers/net/phy/qcom/qca808x.c
+@@ -1482,7 +1482,27 @@
+ 	.led_polarity_set	= qca808x_led_polarity_set,
+ }, };
+ 
+-module_phy_driver(qca808x_driver);
++/* On QSDK board trees the QCA8084 PHY is owned by the qca-nss-phy module,
++ * which exports the qcom_phy_pcs_* helpers used by the QSDK SSDK.  That
++ * module registers a phy_driver under the very same name ("Qualcomm
++ * QCA8084"), so registering this one as well makes it fail with -EBUSY and
++ * take the SSDK export set down with it.  Keep the QCA8081 entry only; the
++ * QCA8084 entry is left in place so its helpers stay referenced.
++ */
++static int __init qca808x_phy_init(void)
++{
++	return phy_drivers_register(qca808x_driver,
++				    ARRAY_SIZE(qca808x_driver) - 1,
++				    THIS_MODULE);
++}
++module_init(qca808x_phy_init);
++
++static void __exit qca808x_phy_exit(void)
++{
++	phy_drivers_unregister(qca808x_driver,
++			       ARRAY_SIZE(qca808x_driver) - 1);
++}
++module_exit(qca808x_phy_exit);
+ 
+ static const struct mdio_device_id __maybe_unused qca808x_tbl[] = {
+ 	{ PHY_ID_MATCH_EXACT(QCA8081_PHY_ID) },

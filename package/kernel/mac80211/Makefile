@@ -62,6 +62,12 @@ PKG_CONFIG_DEPENDS:= \
 
 SCAN_DEPS = *.mk
 
+ifeq ($(CONFIG_PACKAGE_kmod-qca-nss-ppe),y)
+  # ath12k links against the QSDK PPE Direct Switch and virtual-port exports, so
+  # qca-nss-ppe has to be built first and its Module.symvers passed to modpost.
+  PKG_BUILD_DEPENDS += qca-nss-ppe
+endif
+
 include $(INCLUDE_DIR)/package.mk
 
 WMENU:=Wireless Drivers
@@ -336,6 +342,11 @@ ifdef CONFIG_ATH11K_NSS_SUPPORT
 	IREMAP_CFLAGS+= -I$(STAGING_DIR)/usr/include/qca-nss-drv -I$(STAGING_DIR)/usr/include/qca-nss-clients
 endif
 
+ifeq ($(CONFIG_PACKAGE_kmod-qca-nss-ppe),y)
+	IREMAP_CFLAGS+= -I$(STAGING_DIR)/usr/include/qca-nss-ppe
+	QCA_NSS_PPE_SYMVERS:=$(STAGING_DIR)/usr/share/qca-nss-ppe/qca-nss-ppe.symvers
+endif
+
 config-$(CONFIG_PACKAGE_MAC80211_NSS_SUPPORT) += MAC80211_NSS_SUPPORT
 
 MAKE_OPTS:= \
@@ -345,6 +356,7 @@ MAKE_OPTS:= \
 	MODPROBE=true \
 	KLIB=$(TARGET_MODULES_DIR) \
 	KERNEL_SUBLEVEL=$(lastword $(subst ., ,$(KERNEL_PATCHVER))) \
+	KBUILD_EXTRA_SYMBOLS="$(QCA_NSS_PPE_SYMVERS)" \
 	KBUILD_LDFLAGS_MODULE_PREREQ=
 
 define ConfigVars

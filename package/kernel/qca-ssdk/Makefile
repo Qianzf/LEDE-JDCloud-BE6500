@@ -24,7 +24,12 @@ define KernelPackage/qca-ssdk
   TITLE:=Qualcom SSDK switch driver
   DEPENDS:=@(TARGET_qualcommbe) +kmod-qca-nss-phy +kmod-mdio-ipq4019-be6500 +kmod-swconfig
   FILES:=$(PKG_BUILD_DIR)/build/bin/qca-ssdk.ko
-  AUTOLOAD:=$(call AutoLoad,30,qca-ssdk)
+  # The third argument puts the module into modules-boot.d.  qca-nss-dp links
+  # against ssdk_port_phylink_setup()/ssdk_port_phylink_destroy()/
+  # ssdk_mac_sw_sync_work_start() and is loaded at boot (32-qca-nss-dp), so the
+  # switch driver has to be loaded there as well, ahead of it: otherwise the
+  # dp module fails with "unknown symbol" and no ethernet netdev is created.
+  AUTOLOAD:=$(call AutoLoad,30,qca-ssdk,1)
 endef
 
 define KernelPackage/qca-ssdk/Description
