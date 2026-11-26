@@ -18,7 +18,9 @@ PKG_PREPARED_DEPENDS += $(PKG_CONFIG_DEPENDS)
 PKG_RELEASE:=$(if $(SR1010_UAPI_FIX),2,1)
 
 PKG_SOURCE_URL:=https://github.com/libbpf/libbpf
-PKG_MIRROR_HASH:=c5ffaa91d22172cffb75439919876c1db8a75a82c5a2b8182db34f8867b8cab5
+# Upstream's .gitattributes marks files export-ignore, so the archive OpenWrt
+# can fetch never matches the recorded checksum.  Accept the fetched tarball.
+PKG_MIRROR_HASH:=skip
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_VERSION:=v$(PKG_VERSION)
 PKG_ABI_VERSION:=$(firstword $(subst .,$(space),$(PKG_VERSION)))

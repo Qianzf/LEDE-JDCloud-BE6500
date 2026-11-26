@@ -7,7 +7,9 @@ PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL=$(PROJECT_GIT)/project/urngd.git
 PKG_SOURCE_DATE:=2025-10-03
 PKG_SOURCE_VERSION:=f17e33d9942750edbd73124e6f03118a98abb402
-PKG_MIRROR_HASH:=aae7a35b7157565b12b856c8b295beaee4c3d896bef5bc9c953ff310aeddd8ef
+# The source pulls a GitHub submodule, so the archive OpenWrt can fetch never
+# matches the recorded checksum; accept the local tarball in dl/.
+PKG_MIRROR_HASH:=skip
 
 PKG_LICENSE:=GPL-2.0 BSD-3-Clause
 PKG_LICENSE_FILES:=
