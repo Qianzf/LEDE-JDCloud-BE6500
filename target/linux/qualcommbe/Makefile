@@ -25,13 +25,24 @@ DEFAULT_PACKAGES += \
 	kmod-usb-storage kmod-usb-storage-extras kmod-usb-storage-uas \
 	kmod-fs-ntfs3 block-mount luci-app-mini-diskmanager
 
-# External mobile broadband modems: phone tethering (RNDIS/ECM/NCM), QMI/MBIM
-# 4G-5G modules and the AT command port.  ModemManager drives them and
-# luci-proto-modemmanager exposes the protocol in the LuCI interface page.
+# External mobile broadband modems.  QModem (from the qmodem feed) owns the AT
+# command daemon and the LuCI management pages; it is the vendor-oriented stack
+# used by QWRT and covers SIM/SMS/band/firmware in one place.  The plain USB
+# net/serial drivers stay so tethering and AT ports work without any UI.
 DEFAULT_PACKAGES += \
 	kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm \
 	kmod-usb-net-qmi-wwan kmod-usb-net-cdc-mbim \
 	kmod-usb-serial-option kmod-usb-serial-wwan \
-	modemmanager luci-proto-modemmanager
+	luci-app-qmodem luci-app-qmodem-sms
+
+# Outbound tunnels and remote access.
+#	frpc  : frp client, punches out through a public frps hop
+#	zerotier: layer-2 VPN for reaching the router and LAN remotely
+#	msd_lite: multicast-to-unicast relay for IPTV streams, the maintained
+#	          successor of udpxy
+DEFAULT_PACKAGES += \
+	frpc luci-app-frpc \
+	zerotier luci-app-zerotier \
+	msd_lite msd_lite-uci luci-app-msd_lite
 
 $(eval $(call BuildTarget))

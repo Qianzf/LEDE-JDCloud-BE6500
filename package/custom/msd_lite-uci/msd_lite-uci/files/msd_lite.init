@@ -1,0 +1,149 @@
+#!/bin/sh /etc/rc.common
+
+# procd service for msd_lite.
+#
+# msd_lite only reads an XML configuration file (-c file); it has no UCI
+# support of its own.  luci-app-msd_lite edits the UCI configuration
+# /etc/config/msd_lite instead, so this script renders that UCI file into
+# /var/etc/msd_lite.conf and starts the daemon against it.
+#
+# Only the fields the LuCI page exposes are rendered; everything else keeps
+# the upstream defaults from /etc/msd_lite/msd_lite.conf.
+
+START=95
+STOP=10
+USE_PROCD=1
+
+NAME=msd_lite
+PROG=/usr/bin/msd_lite
+RENDERED=/var/etc/msd_lite.conf
+
+# Escape the three XML metacharacters that can appear in a value.
+xml_escape() {
+	printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
+
+# Emit "<tag>value</tag>" only when the option is set and non-empty.
+xml_tag() {
+	local tag="$1" value="$2"
+
+	[ -n "$value" ] || return 0
+	printf '\t\t<%s>%s</%s>\n' "$tag" "$(xml_escape "$value")" "$tag"
+}
+
+# Emit one <bind> element per UCI list entry of msd_lite.<section>.address.
+# config_list_foreach is the standard shell helper for UCI lists and avoids
+# parsing `uci show` output by hand.
+emit_bind() {
+	[ -n "$1" ] || return 0
+	printf '\t\t\t<bind><address>%s</address></bind>\n' "$(xml_escape "$1")"
+}
+
+# Translate the UCI "network" option into the kernel interface name that
+# msd_lite expects in <ifName>.  Accepts either a logical network (wan, lan)
+# or a raw device name (eth0.2).
+resolve_ifname() {
+	local net="$1" dev
+
+	[ -n "$net" ] || return 0
+	dev=$(uci -q get "network.$net.device" 2>/dev/null)
+	[ -n "$dev" ] || dev=$(uci -q get "network.$net.ifname" 2>/dev/null)
+	printf '%s' "${dev:-$net}"
+}
+
+render_config() {
+	local section="$1" enabled
+
+	enabled=$(uci -q get "msd_lite.$section.enabled")
+	[ "$enabled" = "1" ] || return 1
+
+	mkdir -p "$(dirname "$RENDERED")"
+
+	{
+		echo '<?xml version="1.0" encoding="utf-8"?>'
+		echo '<msd>'
+		echo '	<log>'
+		xml_tag level "$(uci -q get "msd_lite.$section.loglevel")"
+		echo '	</log>'
+		echo '	<threadPool>'
+		xml_tag threadsCountMax "$(uci -q get "msd_lite.$section.threads")"
+		if [ "$(uci -q get "msd_lite.$section.bind_to_cpu")" = "1" ]; then
+			echo '		<fBindToCPU>yes</fBindToCPU>'
+		else
+			echo '		<fBindToCPU>no</fBindToCPU>'
+		fi
+		echo '	</threadPool>'
+		echo '	<HTTP>'
+		echo '		<bindList>'
+		config_list_foreach "$section" address emit_bind
+		echo '		</bindList>'
+		echo '		<hostnameList>'
+		echo '			<hostname>*</hostname>'
+		echo '		</hostnameList>'
+		echo '	</HTTP>'
+		echo '	<hubProfileList>'
+		echo '		<hubProfile>'
+		if [ "$(uci -q get "msd_lite.$section.drop_slow_clients")" = "1" ]; then
+			echo '			<fDropSlowClients>yes</fDropSlowClients>'
+		else
+			echo '			<fDropSlowClients>no</fDropSlowClients>'
+		fi
+		xml_tag precache "$(uci -q get "msd_lite.$section.precache_size")"
+		xml_tag ringBufSize "$(uci -q get "msd_lite.$section.ring_buffer_size")"
+		echo '		</hubProfile>'
+		echo '	</hubProfileList>'
+		echo '	<sourceProfileList>'
+		echo '		<sourceProfile>'
+		echo '			<skt>'
+		xml_tag rcvBuf "$(uci -q get "msd_lite.$section.multicast_recv_buffer_size")"
+		xml_tag rcvTimeout "$(uci -q get "msd_lite.$section.multicast_recv_timeout")"
+		echo '			</skt>'
+		echo '			<multicast>'
+		xml_tag ifName "$(resolve_ifname "$(uci -q get "msd_lite.$section.network")")"
+		xml_tag rejoinTime "$(uci -q get "msd_lite.$section.rejoin_time")"
+		echo '			</multicast>'
+		echo '		</sourceProfile>'
+		echo '	</sourceProfileList>'
+		echo '</msd>'
+	} > "$RENDERED.tmp"
+
+	[ -s "$RENDERED.tmp" ] || return 1
+	mv "$RENDERED.tmp" "$RENDERED"
+	return 0
+}
+
+start_instance() {
+	local section="$1" loglevel
+
+	config_get_bool enabled "$section" enabled 0
+	[ "$enabled" = "1" ] || return 0
+
+	render_config "$section" || {
+		logger -t msd_lite "instance '$section' could not be rendered, skipped"
+		return 0
+	}
+
+	loglevel=$(uci -q get "msd_lite.$section.loglevel")
+	[ -n "$loglevel" ] || loglevel=6
+
+	procd_open_instance "$section"
+	procd_set_param command "$PROG" -d -l "$loglevel" -c "$RENDERED"
+	procd_set_param respawn
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+start_service() {
+	config_load msd_lite
+	config_foreach start_instance msd_lite
+}
+
+reload_service() {
+	stop
+	start
+}
+
+service_triggers() {
+	procd_add_reload_trigger "msd_lite"
+}
