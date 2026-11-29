@@ -964,6 +964,24 @@ endef
 $(eval $(call KernelPackage,br-netfilter))
 
 
+define KernelPackage/nf-conntrack-bridge
+  SUBMENU:=$(NF_MENU)
+  TITLE:=Connection tracking for bridged traffic
+  DEPENDS:=+kmod-nf-conntrack +kmod-br-netfilter
+  FILES:=$(LINUX_DIR)/net/bridge/netfilter/nf_conntrack_bridge.ko
+  KCONFIG:=CONFIG_NF_CONNTRACK_BRIDGE
+  AUTOLOAD:=$(call AutoLoad,31,nf_conntrack_bridge)
+endef
+
+define KernelPackage/nf-conntrack-bridge/description
+ Netfilter connection tracking support for bridged traffic. Required for
+ a bridge family flowtable; without it "flow add" fails with EPROTO.
+endef
+
+$(eval $(call KernelPackage,nf-conntrack-bridge))
+
+
+
 define KernelPackage/ebtables
   SUBMENU:=$(NF_MENU)
   TITLE:=Bridge firewalling modules

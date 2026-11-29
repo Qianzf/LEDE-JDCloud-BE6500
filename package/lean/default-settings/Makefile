@@ -37,6 +37,8 @@ define Package/default-settings/install
 	$(SED) 's/@BUILD_DATE@/$(DEFAULT_SETTINGS_BUILD_DATE)/g' $(1)/etc/uci-defaults/99-default-settings
 	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n
 	po2lmo ./po/zh-cn/default.po $(1)/usr/lib/lua/luci/i18n/default.zh-cn.lmo
+	$(INSTALL_DIR) $(1)/usr/lib/ppe-offload
+	$(INSTALL_BIN) ./files/ppe-bridge-offload.sh $(1)/usr/lib/ppe-offload/bridge-offload.sh
 endef
 
 $(eval $(call BuildPackage,default-settings))
