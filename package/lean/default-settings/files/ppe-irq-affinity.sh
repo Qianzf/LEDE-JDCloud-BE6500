@@ -26,19 +26,26 @@ set_affinity rxdesc_13 2
 set_affinity rxdesc_14 3
 set_affinity rxdesc_15 0
 
-# PPE direct switch rings. There are three of them and the name repeats,
-# so walk the list in order and rotate over the cores.
-i=0
-for dir in /proc/irq/*/; do
+# PPE direct switch rings. Three of them share the same action name, so
+# collect the numbers first and assign in order: the ring order matches the
+# interrupt order and each ring then feeds a different core.
+set -- $(for dir in /proc/irq/*/; do
 	[ -e "${dir}qcom-ppe-ds" ] || continue
-	case $i in
-	0) cpu=1 ;;
-	1) cpu=2 ;;
-	*) cpu=3 ;;
-	esac
-	echo "$cpu" > "${dir}smp_affinity_list" 2>/dev/null
-	i=$((i + 1))
-done
+	basename "$dir"
+done | sort -n)
+
+if [ -n "$1" ]; then
+	echo 1 > "/proc/irq/$1/smp_affinity_list" 2>/dev/null
+	shift
+fi
+if [ -n "$1" ]; then
+	echo 2 > "/proc/irq/$1/smp_affinity_list" 2>/dev/null
+	shift
+fi
+if [ -n "$1" ]; then
+	echo 3 > "/proc/irq/$1/smp_affinity_list" 2>/dev/null
+	shift
+fi
 
 # Software receive path distribution for the bridge members. The wireless
 # driver resets its own value, so this only really covers the wired ports,
