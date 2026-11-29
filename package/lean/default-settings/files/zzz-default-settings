@@ -108,6 +108,17 @@ uci commit firewall
 # Spread the PPE and EDMA receive interrupts over the four cores. They all
 # land on CPU0 otherwise, which saturates one core on softirq and caps a
 # bulk wireless transfer well below what the link negotiated.
-/usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1
+#
+# This cannot run here: the PPE ring interrupts only exist once ath12k has
+# loaded, and the wireless driver resets its own rps_cpus on start, so both
+# have to be redone after the interfaces are up. Hook the script to the end
+# of the boot sequence instead.
+sed -i '\|/usr/lib/ppe-offload/irq-affinity.sh|d' /etc/rc.local 2>/dev/null
+if [ -f /etc/rc.local ]; then
+	sed -i '/^exit 0/i /usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1' /etc/rc.local
+else
+	printf '#!/bin/sh\n/usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1\nexit 0\n' > /etc/rc.local
+	chmod +x /etc/rc.local
+fi
 
 exit 0
