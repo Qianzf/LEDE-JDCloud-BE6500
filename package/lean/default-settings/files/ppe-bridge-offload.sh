@@ -24,6 +24,13 @@ DEVICES="br-lan lan1 lan2 lan3 wan wlan0-0 wlan0-1"
 # sysctl.conf carries the value; apply it here too so a reload is enough.
 sysctl -qw net.bridge.bridge-nf-call-iptables=1 2>/dev/null
 
+# The sysctl only sets the default for bridges created afterwards. A bridge
+# that already exists keeps its own copy of the flag, and br-lan is created
+# long before this include runs, so set it on the device as well. Without it
+# the bridge skips the netfilter forward chain entirely and no flow is ever
+# installed, whatever the global default says.
+ip link set br-lan type bridge nf_call_iptables 1 2>/dev/null
+
 devlist=""
 for d in $DEVICES; do
 	[ -e "/sys/class/net/$d" ] || continue
