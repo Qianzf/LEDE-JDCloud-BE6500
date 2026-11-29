@@ -113,12 +113,16 @@ uci commit firewall
 # loaded, and the wireless driver resets its own rps_cpus on start, so both
 # have to be redone after the interfaces are up. Hook the script to the end
 # of the boot sequence instead.
-sed -i '\|/usr/lib/ppe-offload/irq-affinity.sh|d' /etc/rc.local 2>/dev/null
-if [ -f /etc/rc.local ]; then
-	sed -i '/^exit 0/i /usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1' /etc/rc.local
-else
-	printf '#!/bin/sh\n/usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1\nexit 0\n' > /etc/rc.local
+sed -i '\|irq-affinity.sh|d' /etc/rc.local 2>/dev/null
+if [ ! -f /etc/rc.local ]; then
+	printf '#!/bin/sh\nexit 0\n' > /etc/rc.local
 	chmod +x /etc/rc.local
 fi
+# Wait for the wireless interface to come up before touching the ring
+# affinities. rc.local runs after S99 services have been started, but
+# ath12k loads its firmware asynchronously, so the PPE direct switch
+# interrupts do not exist at that instant. Poll for the interface, with a
+# bounded wait so a broken radio cannot hold up the boot.
+sed -i '/^exit 0/i ( i=0; while [ $i -lt 30 ]; do [ -e /sys/class/net/wlan0-1 ] && break; i=$((i + 1)); sleep 1; done; sleep 3; /usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1 ) &' /etc/rc.local
 
 exit 0
