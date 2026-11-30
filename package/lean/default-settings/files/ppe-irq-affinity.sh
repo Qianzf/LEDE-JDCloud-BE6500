@@ -47,28 +47,8 @@ if [ -n "$1" ]; then
 	shift
 fi
 
-# Software receive path distribution for the bridge members.
-#
-# The wireless netdevs only expose rps_cpus once ath12k has finished setting
-# up its queues, and writing before that is silently dropped. Poll each
-# device until the write actually sticks, with a bounded number of tries so a
-# device that never appears cannot stall this.
-set_rps() {
-	dev=$1
-	path="/sys/class/net/$dev/queues/rx-0/rps_cpus"
-	i=0
-	while [ $i -lt 10 ]; do
-		[ -e "$path" ] || { i=$((i + 1)); sleep 1; continue; }
-		echo f > "$path" 2>/dev/null
-		[ "$(cat "$path" 2>/dev/null)" = "f" ] && return 0
-		i=$((i + 1))
-		sleep 1
-	done
-	return 1
-}
-
-for dev in lan1 lan2 lan3 wan wlan0-0 wlan0-1; do
-	set_rps "$dev"
-done
+# The receive packet steering map is set by the ppe-rps service, which
+# runs late enough that the wireless driver has stopped rebuilding its
+# queues. See ppe-rps.init.
 
 exit 0

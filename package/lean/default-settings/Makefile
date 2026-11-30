@@ -40,6 +40,8 @@ define Package/default-settings/install
 	$(INSTALL_DIR) $(1)/usr/lib/ppe-offload
 	$(INSTALL_BIN) ./files/ppe-bridge-offload.sh $(1)/usr/lib/ppe-offload/bridge-offload.sh
 	$(INSTALL_BIN) ./files/ppe-irq-affinity.sh $(1)/usr/lib/ppe-offload/irq-affinity.sh
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/ppe-rps.init $(1)/etc/init.d/ppe-rps
 endef
 
 $(eval $(call BuildPackage,default-settings))

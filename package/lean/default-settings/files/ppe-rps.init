@@ -1,0 +1,32 @@
+#!/bin/sh /etc/rc.common
+# Re-assert the receive packet steering map once the system has settled.
+#
+# rps_cpus defaults to 0, which pins an interface's whole receive path to the
+# core that took its interrupt. Spreading it over the cores is worth about 20
+# percent on a bulk wireless transfer, but the write has to happen after the
+# driver has stopped touching it: ath12k rebuilds its queues and clears the
+# map again some tens of seconds into the boot, so a write from a hotplug add
+# event races with that and usually loses.
+#
+# Sleep past that window, write once, and exit. Starting late is harmless: a
+# transfer that begins before the delay simply runs on the default map.
+
+START=99
+STOP=05
+
+RPS_DELAY=90
+
+start() {
+	(
+		sleep $RPS_DELAY
+		for dev in lan1 lan2 lan3 wan wlan0-0 wlan0-1; do
+			path="/sys/class/net/$dev/queues/rx-0/rps_cpus"
+			[ -e "$path" ] || continue
+			echo f > "$path" 2>/dev/null
+		done
+	) &
+}
+
+stop() {
+	:
+}
