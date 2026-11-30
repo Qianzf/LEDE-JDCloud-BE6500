@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+# Apply the ring affinity and RPS settings once the radios are up.
+#
+# rc.local is reached at S95done, before S99wireless-firstboot: the wireless
+# interface may exist by then but ath12k has not finished setting up its
+# queues, and it resets rps_cpus when it does. Run at S99 with a short wait so
+# the settings land after the driver is done with them.
+
+START=99
+STOP=10
+USE_PROCD=0
+
+start() {
+	# Give ath12k time to finish probing and starting its interfaces.
+	(
+		i=0
+		while [ $i -lt 30 ]; do
+			[ -e /sys/class/net/wlan0-1/queues/rx-0/rps_cpus ] && break
+			i=$((i + 1))
+			sleep 1
+		done
+		sleep 5
+		/usr/lib/ppe-offload/irq-affinity.sh >/dev/null 2>&1
+	) &
+}
