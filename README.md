@@ -73,8 +73,10 @@ f7fb65ed5  qca-nss-ppe: run PPE-DS index management in polling mode
 d3e1be197  qualcommbe: keep the shared DSA CPU port reference board-local
 ```
 
-> **状态：开发中。** 13 个提交、90 个文件、+7183/−2636，尚未合入 `master`。
+> ⚠️ **当前不可用。** 本分支的 QSDK NSS/PPE 栈尚未跑通，**不要用它出包或刷机**。
+> 13 个提交、90 个文件、+7183/−2636，尚未合入 `master`。
 > 开源 PPE 驱动的补丁集（`0325` ~ `0392` 系列）仍留在树里，两条路径并存。
+> 需要可用固件请用 `master`（v11 基线）。
 
 ## 支持程度
 
@@ -119,7 +121,7 @@ make defconfig && make -j$(nproc) V=w
 | `master` | **v11 基线**。开源 PPE 驱动 + `ppe_bridge` 桥接卸载 + 中断分散 + RPS 延迟服务。无线↔有线吞吐约 150 MB/s，有线↔有线走 QCA8386 芯片直通约 280 MB/s | 可用，推荐 |
 | `ppe-athtag-experiment` | 与 `master` 同内容（v11） | 可用 |
 | `ppe-bridge-flow-patch` | v11 + 两个桥接 flow 补丁（`0691`、firewall4 `040`）。实测 flow 能建立但帧仍绕道 CPU，吞吐回落到 60 MB/s | 存档，勿用于生产 |
-| `qca-nss-ds-stack` | **QSDK NSS/PPE 全栈路线（本分支）**。引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-sfe` / `qca-nss-phy`，把 ath12k Direct Switch 绑到 QSDK 栈上 | 开发中，未合入 `master` |
+| `qca-nss-ds-stack` | **QSDK NSS/PPE 全栈路线（本分支）**。引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-sfe` / `qca-nss-phy`，把 ath12k Direct Switch 绑到 QSDK 栈上 | ⚠️ **当前不可用**，不要出包 |
 | `ppe-multinapi` | 多网卡（multi-NAPI）配置分支 | 保留 |
 
 ### 为什么有 `qca-nss-ds-stack` 这条线
