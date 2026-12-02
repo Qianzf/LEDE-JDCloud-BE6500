@@ -1,0 +1,78 @@
+From: Qianzf <qianzf@local>
+Date: Tue, 1 Dec 2026 16:35:00 +0800
+Subject: [PATCH] net: ppe: offload bridged flows that have a wireless endpoint
+
+A bridged connection between two wired user ports is forwarded by qca8386
+itself at link rate, without the CPU seeing a frame. Teaching the PPE an L2
+flow for that pair only pulls the work back onto the host and measurably
+costs throughput, so leave those pairs alone: ppe_ft_bridge_path() now
+rejects a request whose ingress and egress are both DSA user ports. A
+wireless endpoint has no such path, and that pair is the one worth
+offloading.
+
+For it to work, two further pieces were needed.
+
+ppe_ft_bridge_path() previously rejected every device that
+dsa_user_dev_check() recognises. That blanket exclusion is what kept a
+wireless to wired pair away from the L2 flow mode, so replace it with the
+narrower rule above.
+
+On the receive side ppe_vp_athtag_add() left the per switch port entry
+without type and enable, while only the physical port entry got them. Both
+are the same entry when the switch port number equals the physical port, so
+every other user port of the switch had its tag dropped and its frames were
+attributed to the wrong virtual port. Set the same bits there; the entry
+still points at the virtual port that port's flows use, so ingress resolves
+to the identity the flow table matches on.
+
+The transmit side needed no change: eg_vp[] already carries ATH_INSERT with
+the switch port bitmap, and hardware has been sending frames through it for
+millions of packets with no drops.
+
+Signed-off-by: Qianzf <qianzf@local>
+---
+
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_vp.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_vp.c
+@@ -308,8 +308,24 @@
+ 		       FIELD_PREP(PPE_ATHTAG_PRX_PORT_TO_VP_TYPE,
+ 				  PPE_ATHTAG_TYPE) |
+ 		       PPE_ATHTAG_PRX_PORT_TO_VP_ENABLE;
+-	switch_new = (switch_old & ~PPE_ATHTAG_PRX_PORT_TO_VP_PORT) |
+-		     FIELD_PREP(PPE_ATHTAG_PRX_PORT_TO_VP_PORT, slot->vp);
++	/* Every user port of the switch behind one PPE physical port shares
++	 * that single physical port, so the physical entry can only describe
++	 * one of them. The per switch port entry is what tells ingress packets
++	 * apart: the hardware looks up the switch port carried in the tag and
++	 * needs the same type and enable bits there that the physical entry
++	 * got above, otherwise it drops the tag of every port whose number
++	 * differs from the physical port. The entry points at the virtual port
++	 * the flows of this switch port refer to, so ingress resolves to the
++	 * same identity the flow table matches on.
++	 */
++	switch_new = (switch_old &
++		      ~(PPE_ATHTAG_PRX_PORT_TO_VP_PORT |
++			PPE_ATHTAG_PRX_PORT_TO_VP_TYPE |
++			PPE_ATHTAG_PRX_PORT_TO_VP_ENABLE)) |
++		     FIELD_PREP(PPE_ATHTAG_PRX_PORT_TO_VP_PORT, slot->vp) |
++		     FIELD_PREP(PPE_ATHTAG_PRX_PORT_TO_VP_TYPE,
++				PPE_ATHTAG_TYPE) |
++		     PPE_ATHTAG_PRX_PORT_TO_VP_ENABLE;
+ 	if (switch_reg == physical_reg)
+ 		physical_new = (physical_new &
+ 				~PPE_ATHTAG_PRX_PORT_TO_VP_PORT) |
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+@@ -2935,8 +2935,10 @@
+ 
+ 	rcu_read_lock();
+ 	idev = dev_get_by_index_rcu(dev_net(odev), ingress_ifindex);
+-	if (!idev || idev == odev || dsa_user_dev_check(idev) ||
+-	    dsa_user_dev_check(odev))
++	if (!idev || idev == odev)
++		goto out;
++	/* Both ends wired: the switch already forwards this pair. */
++	if (dsa_user_dev_check(idev) && dsa_user_dev_check(odev))
+ 		goto out;
+ 	master = netdev_master_upper_dev_get_rcu(idev);
+ 	valid = master && netif_is_bridge_master(master) &&
