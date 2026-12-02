@@ -153,7 +153,7 @@ make defconfig && make -j$(nproc) V=w
 |---|---|---|
 | `master` | **v11 基线**。开源 PPE 驱动 + `ppe_bridge` 桥接卸载 + 中断分散 + RPS 延迟服务。无线↔有线吞吐约 150 MB/s，有线↔有线走 QCA8386 芯片直通约 280 MB/s | 可用，推荐 |
 | `ppe-athtag-experiment` | 与 `master` 同内容（v11），保留作为实验分支名 | 可用 |
-| `ppe-bridge-flow-patch` | 在 v11 之上额外加了两个**未启用**的补丁：`0691`（让 bridged flow 支持无线端点）和 firewall4 `040`（限制 `table inet` 的 flowtable 只匹配 wan）。实测 `fwd_type:4` 能建立，但无线 VP 的物理出口是 CPU 端口，帧仍绕道 CPU，吞吐回落到 60 MB/s | 存档，勿用于生产 |
+| `ppe-bridge-flow-patch` | 在 v11 之上额外加了两个补丁：`0691`（让 bridged flow 支持无线端点）和 firewall4 `040`（限制 `table inet` 的 flowtable 只匹配 wan）。**本分支的源码树已验证包含这两个补丁**。实测 `fwd_type:4` 能建立、双向 flow 都有、确实转发了数据，但无线 VP 的物理出口是 CPU 端口，帧仍绕道 CPU，吞吐回落到 60 MB/s | 存档，勿用于生产 |
 | `qca-nss-ds-stack` | **QSDK NSS/PPE 全栈路线**。引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-dp` / `qca-nss-phy`，把 ath12k Direct Switch 绑到 QSDK 栈上，替换开源 PPE 驱动 | 开发中，未合入 `master` |
 | `ppe-multinapi` | 多网卡（multi-NAPI）配置分支，内容等同于 `a428ca290` 之前的基线 | 保留 |
 
