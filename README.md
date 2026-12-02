@@ -145,6 +145,31 @@ make defconfig && make -j$(nproc) V=w
 
 也可用配套的 GitHub Actions 流水线出包：[Qianzf/LEDE-CI](https://github.com/Qianzf/LEDE-CI)。
 
+## 分支说明
+
+本仓库用多个分支承载不同的硬件加速路线，选错分支会得到完全不同的转发行为。
+
+| 分支 | 内容 | 状态 |
+|---|---|---|
+| `master` | **v11 基线**。开源 PPE 驱动 + `ppe_bridge` 桥接卸载 + 中断分散 + RPS 延迟服务。无线↔有线吞吐约 150 MB/s，有线↔有线走 QCA8386 芯片直通约 280 MB/s | 可用，推荐 |
+| `ppe-athtag-experiment` | 与 `master` 同内容（v11），保留作为实验分支名 | 可用 |
+| `ppe-bridge-flow-patch` | 在 v11 之上额外加了两个**未启用**的补丁：`0691`（让 bridged flow 支持无线端点）和 firewall4 `040`（限制 `table inet` 的 flowtable 只匹配 wan）。实测 `fwd_type:4` 能建立，但无线 VP 的物理出口是 CPU 端口，帧仍绕道 CPU，吞吐回落到 60 MB/s | 存档，勿用于生产 |
+| `qca-nss-ds-stack` | **QSDK NSS/PPE 全栈路线**。引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-dp` / `qca-nss-phy`，把 ath12k Direct Switch 绑到 QSDK 栈上，替换开源 PPE 驱动 | 开发中，未合入 `master` |
+| `ppe-multinapi` | 多网卡（multi-NAPI）配置分支，内容等同于 `a428ca290` 之前的基线 | 保留 |
+
+### 为什么 `master` 不做桥接 flow 的无线卸载
+
+`ppe_vp_hw_set()` 给无线 VP 分配的 `physical_port` 是 `PPE_VP_CPU_PORT`（0），
+所以即使 flow 表里 `fwd_type:4` 建了起来、`bridge_port` 指向无线 VP，
+PPE 最终仍把帧送到 CPU 端口。实测 `VPORT TX(port=0000)` 的增长量是 VP 出口的数十倍。
+要真正让无线走硬件，需要走 `qca-nss-ds-stack` 那条路（Direct Switch 绑 QSDK NSS/PPE 栈）。
+
+### 有线↔有线不受 PPE 改动影响
+
+两个 LAN 口之间的流量由 QCA8386 芯片内部直通，**不经过 PPE、不经过 CPU、不经过 Linux 网络栈**。
+实测该场景下 `lan1/lan2` 的 netdev 统计、`switch` 接口统计、`/sys/kernel/debug/ppe/*` 全部不动。
+因此不论本仓库怎么改 PPE，有线↔有线的速度只取决于芯片本身和两端设备。
+
 ## 说明
 
 - 本项目只是上述 LEDE 源码的一个定制分支，遵循其原始许可证（GPL-2.0）。
