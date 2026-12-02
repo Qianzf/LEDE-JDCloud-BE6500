@@ -45,27 +45,36 @@
 
 - `luci-theme-vantage` + 中文语言包，`luci-i18n-base-zh-cn`
 
-## 硬件加速（PPE，开源实现）
+## 硬件加速（PPE，QSDK NSS 栈）
 
-转发硬件加速用的是**上游开源 PPE 驱动**，不是原厂那套闭源 NSS：
+本分支把**原厂的 QSDK NSS/PPE 栈移植到 Linux 6.18**，并用它替掉开源 PPE 驱动的转发路径：
 
 | 组件 | 说明 |
 |---|---|
-| `qcom-ppe` | `drivers/net/ethernet/qualcomm/ppe/`（EDMA + PPE flowtable），SPDX `GPL-2.0-only`，© Qualcomm Innovation Center 2025，随镜像内置 |
-| `macremapper` | Dual-Channel Wi-Fi MAC 重映射，Wi-Fi 流量进入 PPE 所需 |
-| ath12k Direct Switch | 补丁 `906-ath12k-native-ppe-direct-switch.patch`（Kconfig `ATH12K_PPE_DS_SUPPORT`），Wi-Fi ↔ PPE 零拷贝 DMA |
-| `nft` flowtable | `flags offload`，把 wan / lan* / wlan* 的流表卸载到 PPE |
+| `qca-nss-ppe` | QSDK PPE 数据面（`package/kernel/qca-nss-ppe`），带 6.18 API 适配补丁 |
+| `qca-nss-ecm` | Enhanced Connection Manager，连接级加速，含 Wi-Fi 插件 |
+| `qca-nss-sfe` | Shortcut Forwarding Engine |
+| `qca-nss-phy` | NSS PHY 控制 |
+| `qca-nss-wifi-plugins` | Wi-Fi 与 NSS 的对接插件 |
+| `ipq5332-qca-nss.dtsi` | 板级 DTS 新增 NSS/PPE 节点（289 行） |
+| `907-ath12k-bind-direct-switch-to-nss-ppe.patch` | 1945 行，把 ath12k Direct Switch 绑到 NSS/PPE 栈上 |
 
-自查（均为只读）：
+关键提交：
 
-```sh
-lsmod | grep -E "qcom_ppe|macremapper"
-cat /sys/kernel/debug/ppe/direct_switch   # 期望 running:1 faulted:0
-cat /sys/kernel/debug/ppe/flows           # fwd_type 与 hw_fwd_type 一致 = 硬件转发
+```
+1a9611b2c  build the QSDK NSS/PPE stack on Linux 6.18
+8e87129c1  bind ath12k Direct Switch to the QSDK NSS/PPE stack
+9b0ac12c0  wire up the QCA8386 switch on the QSDK ethernet stack
+157dfef84  ath12k: size the Direct Switch rings like QCA does (2048)
+f1a1b33e6  ath12k: fix five Direct Switch defects found by static analysis
+f7fb65ed5  qca-nss-ppe: run PPE-DS index management in polling mode
+3e113bef0  ath12k: give Direct Switch VPs a core mask, or the PPE sends to the CPU
+83377d16d  ath12k: index the VP table by VP number and stop treating TX cookies as RX
+d3e1be197  qualcommbe: keep the shared DSA CPU port reference board-local
 ```
 
-和原厂（闭源 `qca-nss-ppe` + `ecm` + `qca-nss-dp`）相比，覆盖范围基本相当，
-区别是这套有源码、可读可改可打补丁。
+> **状态：开发中。** 13 个提交、90 个文件、+7183/−2636，尚未合入 `master`。
+> 开源 PPE 驱动的补丁集（`0325` ~ `0392` 系列）仍留在树里，两条路径并存。
 
 ## 支持程度
 
@@ -100,6 +109,31 @@ make defconfig && make -j$(nproc) V=w
 产物在 `bin/targets/qualcommbe/ipq53xx/`。
 
 也可用配套的 GitHub Actions 流水线出包：[Qianzf/LEDE-CI](https://github.com/Qianzf/LEDE-CI)。
+
+## 分支说明
+
+本仓库用多个分支承载不同的硬件加速路线，选错分支会得到完全不同的转发行为。
+
+| 分支 | 内容 | 状态 |
+|---|---|---|
+| `master` | **v11 基线**。开源 PPE 驱动 + `ppe_bridge` 桥接卸载 + 中断分散 + RPS 延迟服务。无线↔有线吞吐约 150 MB/s，有线↔有线走 QCA8386 芯片直通约 280 MB/s | 可用，推荐 |
+| `ppe-athtag-experiment` | 与 `master` 同内容（v11） | 可用 |
+| `ppe-bridge-flow-patch` | v11 + 两个桥接 flow 补丁（`0691`、firewall4 `040`）。实测 flow 能建立但帧仍绕道 CPU，吞吐回落到 60 MB/s | 存档，勿用于生产 |
+| `qca-nss-ds-stack` | **QSDK NSS/PPE 全栈路线（本分支）**。引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-sfe` / `qca-nss-phy`，把 ath12k Direct Switch 绑到 QSDK 栈上 | 开发中，未合入 `master` |
+| `ppe-multinapi` | 多网卡（multi-NAPI）配置分支 | 保留 |
+
+### 为什么有 `qca-nss-ds-stack` 这条线
+
+`master` 上实测发现一条硬限制：`ppe_vp_hw_set()` 给无线 VP 分配的
+`physical_port` 是 `PPE_VP_CPU_PORT`（0），所以即使 flow 表里 `fwd_type:4` 建了起来、
+`bridge_port` 指向无线 VP，PPE 最终仍把帧送到 CPU 端口（实测 `VPORT TX(port=0000)`
+的增长量是 VP 出口的数十倍）。要让无线真正走硬件，必须把 Direct Switch 绑到
+提供 VP→队列映射的完整栈上，这就是本分支引入 QSDK NSS/PPE 的原因。
+
+### 有线↔有线不受 PPE 改动影响
+
+两个 LAN 口之间的流量由 QCA8386 芯片内部直通，不经过 PPE、不经过 CPU。
+实测该场景下 `lan1/lan2` 的 netdev 统计、`switch` 接口统计、`/sys/kernel/debug/ppe/*` 全部不动。
 
 ## 说明
 
