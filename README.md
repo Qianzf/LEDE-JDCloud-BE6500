@@ -154,7 +154,7 @@ make defconfig && make -j$(nproc) V=w
 | `master` | **v11 基线**。开源 PPE 驱动 + `ppe_bridge` 桥接卸载 + 中断分散 + RPS 延迟服务。无线↔有线吞吐约 150 MB/s，有线↔有线走 QCA8386 芯片直通约 280 MB/s | 可用，推荐 |
 | `ppe-athtag-experiment` | 与 `master` 同内容（v11） | 可用 |
 | `ppe-bridge-flow-patch` | v11 + 两个桥接 flow 补丁（`0691`、firewall4 `040`）。实测 flow 能建立但帧仍绕道 CPU，吞吐回落到 60 MB/s | 存档，勿用于生产 |
-| `qca-nss-ds-stack` | QSDK NSS/PPE 全栈路线，13 个提交、90 个文件，引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-sfe` / `qca-nss-phy` 并把 ath12k Direct Switch 绑上去 | 开发中，未合入 `master` |
+| `qca-nss-ds-stack` | QSDK NSS/PPE 全栈路线，13 个提交、90 个文件，引入 `qca-nss-ppe` / `qca-nss-ecm` / `qca-nss-sfe` / `qca-nss-phy` 并把 ath12k Direct Switch 绑上去 | ⚠️ **当前不可用**，请用 `master` |
 | `ppe-multinapi` | **本分支**。多网卡（multi-NAPI）配置基线，内容是 `a428ca290` 这一代，尚未包含 v11 的 PPE 桥接卸载、中断分散与 RPS 服务 | 保留旧基线 |
 
 ### 为什么 `master` 不做桥接 flow 的无线卸载
